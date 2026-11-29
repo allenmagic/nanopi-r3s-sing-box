@@ -17,7 +17,7 @@ with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared
 - `with_quic`：QUIC / Cloudflared；
 - `with_wireguard`：WireGuard endpoint；
 - `with_tailscale`：Tailscale / Headscale endpoint；
-- `with_cloudflared`：Cloudflare Tunnel inbound（后续接入）。
+- `with_cloudflared`：Cloudflare Tunnel inbound（kit/img 的 sing-box 镜像已用 `cf-in` 接入）。
 
 不包含：`with_utls`、`with_acme`、`with_clash_api`、`with_dhcp`、`with_naive_outbound`、`with_usbip`、`with_openvpn`、`with_openconnect`、`with_ccm`、`with_ocm`。
 
