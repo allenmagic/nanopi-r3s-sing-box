@@ -11,7 +11,7 @@ on:
         description: "sing-box 版本（tag 去掉前缀 v）"
         type: string
         required: true
-        default: "1.14.5"
+        default: "1.14.6"
       tags:
         description: "Go 构建标签（逗号分隔）"
         type: string
