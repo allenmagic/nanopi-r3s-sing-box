@@ -11,7 +11,7 @@
 set -eu
 
 REPO_ROOT="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
-VERSION="${1:-1.14.4}"
+VERSION="${1:-1.14.8}"
 TAGS="${2:-with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared}"
 OUT="${3:-${REPO_ROOT}/sing-box-router-linux-arm64}"
 SRC="${BUILD_DIR:-${REPO_ROOT}/build/sing-box}"
