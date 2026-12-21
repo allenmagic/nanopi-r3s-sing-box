@@ -5,7 +5,7 @@ name: Build Router sing-box
 
 on:
   schedule:
-    # 每天 UTC 02:00（北京时间 10:00）检查一次上游新版本
+    # 每天 UTC 04:00（北京时间 12:00）检查一次上游新版本
     - cron: "0 4 * * *"
   workflow_dispatch:
     inputs:
