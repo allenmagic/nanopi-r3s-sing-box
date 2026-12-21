@@ -1,17 +1,19 @@
 name: Build Router sing-box
 
 # 为 NanoPi R3S 构建精简版 sing-box（arm64，纯 Go 静态单文件）
-# 手动触发，产物发布到本仓库 Release：sing-box-router-v<version>
-# rootfs 的 package.list 直接下载该资产，Alpine/glibc 通用。
+# 支持每日定时检测上游新版本自动构建，也支持手动触发覆盖构建。
 
 on:
+  schedule:
+    # 每天 UTC 02:00（北京时间 10:00）检查一次上游新版本
+    - cron: "0 2 * * *"
   workflow_dispatch:
     inputs:
       version:
-        description: "sing-box 版本（tag 去掉前缀 v）"
+        description: "sing-box 版本（tag 去掉前缀 v，留空则自动取最新稳定版）"
         type: string
-        required: true
-        default: "1.14.9"
+        required: false
+        default: ""
       tags:
         description: "Go 构建标签（逗号分隔）"
         type: string
@@ -21,15 +23,66 @@ on:
 permissions:
   contents: write
 
+env:
+  DEFAULT_TAGS: "with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared"
+
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    outputs:
+      should_build: ${{ steps.resolve.outputs.should_build }}
+      version: ${{ steps.resolve.outputs.version }}
+      tags: ${{ steps.resolve.outputs.tags }}
+    steps:
+      - name: Resolve version and check existing release
+        id: resolve
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+
+          # 1. 确定目标版本（手动指定优先，否则拉取上游最新稳定版，自动排除 pre-release）
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+            VERSION="${VERSION#v}"
+          else
+            RAW_TAG="$(gh api repos/SagerNet/sing-box/releases/latest --jq .tag_name)"
+            VERSION="${RAW_TAG#v}"
+          fi
+
+          # 2. 确定构建 tags
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAGS="${{ inputs.tags }}"
+          else
+            TAGS="${DEFAULT_TAGS}"
+          fi
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+
+          # 3. 手动触发直接放行；定时触发检查本仓库是否已有对应 Release
+          RELEASE_TAG="sing-box-router-v${VERSION}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "手动触发，强制构建 ${RELEASE_TAG}"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "本仓库已存在 ${RELEASE_TAG}，跳过构建"
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "发现新版本 ${VERSION}，准备构建 ${RELEASE_TAG}"
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout sing-box
         uses: actions/checkout@v6
         with:
           repository: SagerNet/sing-box
-          ref: v${{ inputs.version }}
+          ref: v${{ needs.check.outputs.version }}
           path: sing-box
 
       - name: Setup Go
@@ -44,30 +97,32 @@ jobs:
           CGO_ENABLED: "0"
           GOOS: linux
           GOARCH: arm64
+          GOARM64: "v8.2,crypto"
         run: |
           set -eu
           go build -trimpath \
-            -tags "${{ inputs.tags }}" \
-            -ldflags "-s -w -X github.com/sagernet/sing-box/constant.Version=${{ inputs.version }}" \
+            -tags "${{ needs.check.outputs.tags }}" \
+            -ldflags "-s -w -buildid= -X github.com/sagernet/sing-box/constant.Version=${{ needs.check.outputs.version }}" \
             -o "${GITHUB_WORKSPACE}/sing-box-router-linux-arm64" ./cmd/sing-box
 
           echo "=== artifact ==="
-          file "${GITHUB_WORKSPACE}/sing-box-router-linux-arm64"
-          sha256sum "${GITHUB_WORKSPACE}/sing-box-router-linux-arm64" \
-            > "${GITHUB_WORKSPACE}/sing-box-router-linux-arm64.sha256"
-          cat "${GITHUB_WORKSPACE}/sing-box-router-linux-arm64.sha256"
+          cd "${GITHUB_WORKSPACE}"
+          file sing-box-router-linux-arm64
+          go version -m sing-box-router-linux-arm64 | grep -E 'GOARCH|GOARM64|-tags'
+          sha256sum sing-box-router-linux-arm64 > sing-box-router-linux-arm64.sha256
+          cat sing-box-router-linux-arm64.sha256
 
       - name: Verify under qemu
         run: |
           sudo apt-get update
-          sudo apt-get install -y qemu-user-static
+          sudo apt-get install -y --no-install-recommends qemu-user-static
           qemu-aarch64-static ./sing-box-router-linux-arm64 version
 
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: sing-box-router-v${{ inputs.version }}
-          name: "sing-box router v${{ inputs.version }}"
+          tag_name: sing-box-router-v${{ needs.check.outputs.version }}
+          name: "sing-box router v${{ needs.check.outputs.version }}"
           files: |
             sing-box-router-linux-arm64
             sing-box-router-linux-arm64.sha256
