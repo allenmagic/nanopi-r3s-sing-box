@@ -18,13 +18,13 @@ on:
         description: "Go 构建标签（逗号分隔）"
         type: string
         required: true
-        default: "with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared"
+        default: "with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared,with_utls"
 
 permissions:
   contents: write
 
 env:
-  DEFAULT_TAGS: "with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared"
+  DEFAULT_TAGS: "with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared,with_utls"
 
 jobs:
   check:

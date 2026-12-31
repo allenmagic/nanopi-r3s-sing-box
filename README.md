@@ -7,7 +7,7 @@
 默认（Full）：
 
 ```text
-with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared
+with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared,with_utls
 ```
 
 说明：
@@ -17,9 +17,11 @@ with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared
 - `with_quic`：QUIC / Cloudflared；
 - `with_wireguard`：WireGuard endpoint；
 - `with_tailscale`：Tailscale / Headscale endpoint；
-- `with_cloudflared`：Cloudflare Tunnel inbound（kit/img 的 sing-box 镜像已用 `cf-in` 接入）。
+- `with_cloudflared`：Cloudflare Tunnel inbound（kit/img 的 sing-box 镜像已用 `cf-in` 接入）；
+- `with_utls`：uTLS 指纹伪装；机场 VLESS + Reality / uTLS 节点必需（1.14 缺少该 tag 时
+  `reality` 节点会报 `uTLS, which is required by reality is not included in this build`）。
 
-不包含：`with_utls`、`with_acme`、`with_clash_api`、`with_dhcp`、`with_naive_outbound`、`with_usbip`、`with_openvpn`、`with_openconnect`、`with_ccm`、`with_ocm`。
+不包含：`with_acme`、`with_clash_api`、`with_dhcp`、`with_naive_outbound`、`with_usbip`、`with_openvpn`、`with_openconnect`、`with_ccm`、`with_ocm`。
 
 产物：
 
@@ -35,8 +37,8 @@ Actions → `Build Router sing-box` → Run workflow：
 
 | Input | 默认 |
 |---|---|
-| `version` | `1.14.4` |
-| `tags` | `with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared` |
+| `version` | 留空自动取上游最新稳定版 |
+| `tags` | `with_gvisor,with_quic,with_wireguard,with_tailscale,with_cloudflared,with_utls` |
 
 生成 Release：
 
@@ -66,7 +68,7 @@ export GOPROXY=https://goproxy.cn,direct
 `nanopi-r3s-rootfs` 的 `distros/*/package.list`：
 
 ```text
-[dl@https://github.com/allenmagic/nanopi-r3s-sing-box/releases/download/sing-box-router-v1.14.4/sing-box-router-linux-arm64] sing-box
+[dl@https://github.com/allenmagic/nanopi-r3s-sing-box/releases/latest/download/sing-box-router-linux-arm64] sing-box
 ```
 
 ## 注意
